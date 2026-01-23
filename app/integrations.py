@@ -62,7 +62,7 @@ LC_URL = os.getenv(
 SMS_DEDUPE_TTL_SEC = int(os.getenv("SMS_DEDUPE_TTL_SEC", "20"))
 
 __all__ = ["send_sms", "send_sms_reply"]
-def openai_complete(messages: list, user_id: Optional[int] = None, context: Optional[Dict] = None) -> str:
+def openai_complete(messages: list, user_id: Optional[int] = None, context: Optional[Dict] = None, image_data_url: Optional[str] = None) -> str:
     """
     Centralized OpenAI chat call used by ai.generate_reply().
     Minimal dependencies; returns text or raises for caller to handle.
@@ -74,7 +74,22 @@ def openai_complete(messages: list, user_id: Optional[int] = None, context: Opti
         raise RuntimeError("OPENAI_API_KEY not set")
 
     client = OpenAI(api_key=api_key)
-    resp = client.chat.completions.create(
+    
+    # If an image was provided, attach it to the most recent user message as multimodal content
+    if image_data_url:
+        for i in range(len(messages) - 1, -1, -1):
+            msg = messages[i]
+            if isinstance(msg, dict) and msg.get("role") == "user":
+                content = msg.get("content", "")
+                if isinstance(content, str):
+                    msg["content"] = [
+                        {"type": "text", "text": content},
+                        {"type": "image_url", "image_url": {"url": image_data_url}},
+                    ]
+                elif isinstance(content, list):
+                    msg["content"].append({"type": "image_url", "image_url": {"url": image_data_url}})
+                break
+resp = client.chat.completions.create(
         model=model,
         messages=messages,
         temperature=0.9,
