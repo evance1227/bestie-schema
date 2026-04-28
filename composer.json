@@ -1,0 +1,7 @@
+{
+  "name": "chat/laravel-synthetic",
+  "require": {
+    "php": "^8.2",
+    "laravel/framework": "^11.0"
+  }
+}
